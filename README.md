@@ -74,3 +74,16 @@ Aplicada, ela produziu os Needs Input das ADRs 002, 005, 006, 007, 009, 010, 011
 - **Motivo da migração para a AWS** (ADR-009) e **do uso de PostgreSQL** (ADR-002): não aparecem em nenhuma fonte.
 - **Infraestrutura de produção atual**: o repositório só traz o ambiente de desenvolvimento; o HLD descreve a produção a partir de rastros de 2021 a 2024.
 - **Papéis de usuário** (`admin`, `recepcao`, `profissional`) existem no cadastro, mas não foram encontradas regras de autorização por papel (HLD, riscos).
+
+## Verificação
+
+Conferido executando comandos e um script (Python, sobre os arquivos e o git deste repositório):
+
+- **ADRs:** 15 arquivos `ADR-NNN-kebab-case.md`, numeração 001 a 015 sem buracos e datas em ordem não decrescente. Todos têm status do curso, data AAAA-MM-DD, contexto, opções, decisão e consequências positivas e negativas.
+- **Evidências:** todo hash citado existe (`git cat-file -e`) e todo caminho citado tem histórico na `main` (`git log main -- <caminho>`). Um ajuste feito nesta verificação: a ADR-013 citava `IdentificarTenantTest.php` só pelo nome do arquivo; passou a citar `tests/Feature/Tenancy/IdentificarTenantTest.php`.
+- **Relações:** 16 relações declaradas nos metadados. Substituição (013/003) e emenda (014/006) aparecem nas duas pontas, e a ADR-003 tem status Superseded. As 14 setas do diagrama Mermaid coincidem com os pares declarados nos metadados, sem sobra nem falta. **Não** abri o diagrama renderizado no GitHub: comparei só a sintaxe com os metadados.
+- **HLD:** as 10 seções existem. Conferi no HEAD os 7 serviços do `docker-compose.yml` (nginx, app, worker, scheduler, postgres 16, redis 7.2, s3mock), as versões de `composer.json` (PHP ^8.2, Laravel ^10.10, Sanctum ^3.3), os caminhos e classes citados, o agendamento a cada 10 minutos em `app/Console/Kernel.php` e `expiration => null` em `config/sanctum.php`. Não achei mecanismo desativado descrito como atual.
+- **C4:** `-checkonly "docs/c4/*.puml"` via imagem Docker `plantuml/plantuml` terminou com código 0. O C2 mostra os 7 containers da aplicação.
+- **Restrições:** o commit base (`683762f`) e `upstream/main` são ancestrais da `main`, e o diff contra o base fora de `docs/adrs`, `docs/HLD.md`, `docs/c4` e `README.md` está vazio.
+
+Limites: a lista interna do avaliador não é pública, então não dá para afirmar a cobertura das decisões. Os motivos marcados como Needs Input continuam precisando de confirmação humana.

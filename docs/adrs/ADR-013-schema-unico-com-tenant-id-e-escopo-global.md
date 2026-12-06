@@ -30,7 +30,7 @@ Esta decisão substitui a [ADR-003](ADR-003-schema-por-clinica-para-isolamento-d
 
 ### Negativas
 
-- Uma consulta que escape do escopo global (SQL cru, `DB::table`, `withoutGlobalScopes`) pode trazer dados de outra clínica. Mitigações da ata: testes de isolamento e revisão obrigatória desses usos; no HEAD existem `tests/Feature/Tenancy/IsolamentoEntreClinicasTest.php` e `IdentificarTenantTest.php`.
+- Uma consulta que escape do escopo global (SQL cru, `DB::table`, `withoutGlobalScopes`) pode trazer dados de outra clínica. Mitigações da ata: testes de isolamento e revisão obrigatória desses usos; no HEAD existem `tests/Feature/Tenancy/IsolamentoEntreClinicasTest.php` e `tests/Feature/Tenancy/IdentificarTenantTest.php`.
 - A separação física deixa de existir, o que torna a criptografia de campos ainda mais relevante.
 
 ## Divergência entre fontes sobre o motivo
