@@ -1,0 +1,57 @@
+@startuml horalis-c3
+!include <C4/C4_Component>
+
+title Horalis - C3: Componentes do container app (estado atual)
+
+ContainerDb(postgres, "postgres", "PostgreSQL 16", "Dados das clínicas")
+ContainerDb(redis, "redis", "Redis 7.2", "Sessões, cache e fila")
+ContainerDb(s3, "s3", "S3", "Anexos")
+Container(nginx, "nginx", "nginx", "Entrada HTTP")
+System_Ext(whatsapp, "WhatsApp Cloud API (Meta)", "Lembretes por WhatsApp")
+System_Ext(twilio, "Twilio", "Lembretes por SMS")
+
+Container_Boundary(app, "app (Laravel 10, PHP-FPM; o mesmo código roda no worker e no scheduler)") {
+  Component(painel, "Controllers do painel", "Laravel controllers + Blade", "Agenda, agendamentos, pacientes, profissionais, anexos e lista de espera")
+  Component(api, "API v1", "Laravel controllers + Resources", "Login por token, horários livres e agendamentos do paciente")
+  Component(tenant_mw, "IdentificarTenant", "Middleware (alias tenant)", "Define a clínica da requisição a partir do usuário ou do token")
+  Component(tenancy, "Tenancy", "TenantContext, TenantScope, BelongsToTenant", "Escopo global por tenant_id nos models")
+  Component(models, "Models", "Eloquent", "Agendamento, Paciente, Profissional, Servico, Anexo, ListaEspera, User, Tenant")
+  Component(disp, "Disponibilidade", "Serviço de domínio", "Calcula horários livres considerando bloqueios, faixas e conflitos")
+  Component(anexos, "ArmazenamentoAnexos", "Serviço de domínio", "Grava no S3 e gera URL temporária de 10 minutos")
+  Component(cripto, "Criptografia", "Casts encrypted + HashCpf", "Cifra cpf e notas_clinicas e calcula cpf_hash (HMAC-SHA256)")
+  Component(eventos, "Eventos de status", "Event + Listeners", "AgendamentoStatusAlterado: registra em log e avisa a lista de espera")
+  Component(enfileirar, "lembretes:enfileirar", "Comando Artisan", "Seleciona agendamentos das próximas 24 h e despacha um job por lembrete")
+  Component(job, "EnviarLembreteAgendamento", "Job (fila notificacoes)", "Monta a mensagem, envia pelo canal e grava lembrete_enviado_em")
+  Component(canais, "Canais de lembrete", "CanalLembrete, FabricaDeCanais, CanalComFallback", "Tenta WhatsApp e cai para SMS")
+  Component(wpp, "WhatsAppCloud", "Cliente HTTP", "Chamada direta à Cloud API da Meta")
+  Component(sms, "SmsTwilio", "Cliente HTTP", "Envio de SMS pelo Twilio")
+}
+
+Rel(nginx, painel, "Encaminha requisições do painel", "FastCGI")
+Rel(nginx, api, "Encaminha requisições /api/v1", "FastCGI")
+Rel(painel, tenant_mw, "Passa por")
+Rel(api, tenant_mw, "Passa por")
+Rel(tenant_mw, tenancy, "Define o tenant atual")
+Rel(painel, models, "Usa")
+Rel(api, models, "Usa")
+Rel(models, tenancy, "Aplica o escopo global")
+Rel(models, cripto, "Cifra campos sensíveis")
+Rel(models, postgres, "Lê e grava", "SQL")
+Rel(api, disp, "Consulta horários livres")
+Rel(painel, disp, "Consulta horários livres")
+Rel(painel, anexos, "Envia e baixa anexos")
+Rel(anexos, s3, "Grava e assina URLs", "API S3")
+Rel(painel, eventos, "Dispara ao mudar o status")
+Rel(api, eventos, "Dispara ao cancelar")
+Rel(eventos, models, "Atualiza lista de espera")
+Rel(enfileirar, models, "Seleciona agendamentos")
+Rel(enfileirar, redis, "Despacha jobs e grava lock", "Redis")
+Rel(job, redis, "Consumido da fila", "Redis")
+Rel(job, canais, "Envia lembrete")
+Rel(canais, wpp, "Canal principal")
+Rel(canais, sms, "Fallback")
+Rel(wpp, whatsapp, "Envia mensagem", "HTTPS, Graph API")
+Rel(sms, twilio, "Envia SMS", "HTTPS")
+
+SHOW_LEGEND()
+@enduml
